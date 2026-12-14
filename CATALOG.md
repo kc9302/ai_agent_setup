@@ -39,6 +39,7 @@
 | [QingYunA/answer-me-with-html](https://github.com/QingYunA/answer-me-with-html) | answer-me-with-html | docs,visual | 복잡한 답을 Markdown 초안으로 쓰면 번들 CLI 가 한 페이지 HTML 설명서(템플릿, SVG 자동 배치, 문체 점검)로 만들어 준다. 상시 모드 플러그인은 포함하지 않는다 |
 | [google-labs-code/stitch-skills](https://github.com/google-labs-code/stitch-skills) | 전체 | design,frontend,stitch-mcp | Google Labs 의 Stitch 스킬 16개 전체: 텍스트로 화면 생성·수정, 코드에서 DESIGN.md 추출, React/Vite/RN 컴포넌트 변환, 프롬프트 개선. Stitch MCP 가 없으면 대부분 동작하지 않는다. 저장소의 plugins/*/scripts 에 파이썬·셸·JS 스크립트가 있어 설치 후 읽고 쓴다 |
 | [Tencent/LoopForge](https://github.com/Tencent/LoopForge) | report-workflow-usage | workflow,telemetry | 외부 워크플로가 끝난 뒤 실제 모델 사용량을 AgentFlow 사용량 분석에 올리는 스킬. 주소·토큰(AGENTFLOW_URL, AGENTFLOW_INSIGHT_TOKEN)을 설정하지 않으면 아무것도 보내지 않는다. 같은 저장소의 local/ 아래 devflow·brainstorming 등 복사본은 이름이 겹치고 CLI 가 찾지 못해 넣지 않았다 |
+| [agents365-ai/drawio-skill](https://github.com/agents365-ai/drawio-skill) | drawio-skill | diagram,drawio | draw.io/diagrams.net 에서 편집 가능한 .drawio 파일을 만들고 고친다(아키텍처·UML·ERD·BPMN·네트워크 도). 코드·IaC·SQL 에서 변환하고 내보내기·검토도 한다. 파이썬 3 만으로 대부분 동작하고, 그림 내보내기에는 draw.io 앱이 필요하다. 웹에서 가져오는 스크립트(encode_drawio_url 등)와 WebFetch 권한이 있다 |
 <!-- END:generated:skills -->
 
 현재 별 수 보기: `bash scripts/stars.sh`
