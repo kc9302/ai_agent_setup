@@ -241,6 +241,13 @@ Agent Skills 는 `SKILL.md`(YAML frontmatter + 마크다운 지시문) 를 담�
 - **넣지 않은 것**: 같은 저장소의 `local/` 아래 `devflow`, `brainstorming`, `writing-plans`, `tech-design` 등은 `.cursor`, `.codebuddy`, `.claude`, `.codex` 마다 복사본이 있어 이름이 겹친다. 설치 CLI 도 이 폴더들을 찾지 못해 이번 항목에서 뺐다.
 - **고정**: 커밋 `d648d89` (2026-12-14 확인).
 
+### anthropics/claude-quickstarts — 지식 위키 (참고용, 설치하지 않음)
+- **무엇**: `managed-agents/knowledge-wiki/`. 문서 묶음을 한 번 읽어 Claude Managed Agents 메모리 스토어에 마크다운 위키로 만들고, 그 위키에서 출처와 문서 간 충돌을 보존한 채 답하는 튜토리얼. 노트북 `distill_documents_into_knowledge_wiki.ipynb` 를 위에서 아래로 실행한다.
+- **왜 설치 목록에 넣지 않나**: 설치 가능한 `SKILL.md` 가 아니라 `skill.md`(설정 안내)와 파이썬·노트북 코드다. 스킬 CLI 가 찾지 못하고, 실행하려면 Anthropic API 키와 Managed Agents 베타 접근이 필요하다.
+- **주의**: 실행하면 API 비용이 든다. 저자 실행 기준 위키 구축 약 $16~19(노트북 실행 기록 기준). 이 비용은 노트북이 측정하지만 직접 확인해야 한다. 공개 SEC 파일을 가져오고, 사용자가 준 Office 파일은 신뢰하지 않는 입력으로 다룬다.
+- **저장소**: 라이선스는 상위 `README.md` 에 MIT 로 적혀 있으나 `LICENSE` 파일이 이 시점 클론에는 없다.
+- **고정**: 커밋 `e8af19b` (2026-12-14 확인).
+
 ### 이 저장소의 로컬 스킬 (`skills/`)
 
 #### web-design-guidelines — Web Interface Guidelines 리뷰 (고정 사본)
