@@ -37,6 +37,9 @@
 | [opendataloader-project/opendataloader-pdf](https://github.com/opendataloader-project/opendataloader-pdf) | odl-pdf | pdf,docs | opendataloader-pdf(ODL)로 PDF 를 Markdown/JSON/HTML 로 추출하는 절차: 설치된 --help 를 먼저 읽고, 최소 명령을 만들고, 종료 코드 0 이 곧 성공이 아님을 전제로 추출 결과를 검증한다. 런타임(Java 11+ 와 pip/npm 패키지)은 따로 설치해야 한다 |
 | [mikehasa/golive-skill](https://github.com/mikehasa/golive-skill) | golive | deploy,devops | 에이전트가 만든 앱을 사용자 본인의 호스팅·DB·인증·결제·이메일·DNS 계정에서 실서비스로 올리는 절차. 계획을 사람이 승인하기 전에는 계정에 쓰지 않는다 (알파 0.1.0-alpha.8) |
 | [QingYunA/answer-me-with-html](https://github.com/QingYunA/answer-me-with-html) | answer-me-with-html | docs,visual | 복잡한 답을 Markdown 초안으로 쓰면 번들 CLI 가 한 페이지 HTML 설명서(템플릿, SVG 자동 배치, 문체 점검)로 만들어 준다. 상시 모드 플러그인은 포함하지 않는다 |
+| [google-labs-code/stitch-skills](https://github.com/google-labs-code/stitch-skills) | 전체 | design,frontend,stitch-mcp | Google Labs 의 Stitch 스킬 16개 전체: 텍스트로 화면 생성·수정, 코드에서 DESIGN.md 추출, React/Vite/RN 컴포넌트 변환, 프롬프트 개선. Stitch MCP 가 없으면 대부분 동작하지 않는다. 저장소의 plugins/*/scripts 에 파이썬·셸·JS 스크립트가 있어 설치 후 읽고 쓴다 |
+| [Tencent/LoopForge](https://github.com/Tencent/LoopForge) | report-workflow-usage | workflow,telemetry | 외부 워크플로가 끝난 뒤 실제 모델 사용량을 AgentFlow 사용량 분석에 올리는 스킬. 주소·토큰(AGENTFLOW_URL, AGENTFLOW_INSIGHT_TOKEN)을 설정하지 않으면 아무것도 보내지 않는다. 같은 저장소의 local/ 아래 devflow·brainstorming 등 복사본은 이름이 겹치고 CLI 가 찾지 못해 넣지 않았다 |
+| [agents365-ai/drawio-skill](https://github.com/agents365-ai/drawio-skill) | drawio-skill | diagram,drawio | draw.io/diagrams.net 에서 편집 가능한 .drawio 파일을 만들고 고친다(아키텍처·UML·ERD·BPMN·네트워크 도). 코드·IaC·SQL 에서 변환하고 내보내기·검토도 한다. 파이썬 3 만으로 대부분 동작하고, 그림 내보내기에는 draw.io 앱이 필요하다. 웹에서 가져오는 스크립트(encode_drawio_url 등)와 WebFetch 권한이 있다 |
 <!-- END:generated:skills -->
 
 현재 별 수 보기: `bash scripts/stars.sh`
@@ -54,6 +57,7 @@
 | `markitdown` | 0.1.8 | docs,python | PDF/Word/PPT/Excel/HTML 등을 Markdown 으로 변환하는 CLI (Microsoft) |
 | `context7-mcp` | 4.2.0 | mcp,docs | 라이브러리 최신 공식 문서를 에이전트에 실시간 제공하는 MCP (Upstash Context7) |
 | `playwright-mcp` | 0.0.83 | mcp,browser | 에이전트가 실제 브라우저를 조작·검증하는 MCP (Microsoft Playwright) |
+| `playwright-cli` | 0.1.26 | browser,testing | Microsoft Playwright 의 공식 CLI(@playwright/cli, microsoft/playwright). 브라우저를 터미널에서 열고 조작·테스트 생성·트레이스 확인을 한다. 설치 뒤 `playwright-cli install --skills` 로 같은 저장소의 playwright-cli 스킬을 ~/.claude/skills 와 ~/.agents/skills 에 넣는다(스킬 CLI 는 이 스킬을 찾지 못해 도구 쪽에서 설치). 브라우저 바이너리는 첫 실행 때 받는다 |
 | `graphify` | 0.9.79 | code,graph,python | 코드·문서를 질의 가능한 지식 그래프로 변환 (tree-sitter, 벡터 DB 불필요). graphify install 로 /graphify 스킬 등록 (PyPI 패키지명은 graphifyy) |
 | `llmfit` | 1.1.16 | ml,local-llm,python | 내 하드웨어(CPU/RAM/GPU)에서 돌아가는 오픈 LLM 을 양자화별로 추천 |
 | `kordoc` | 4.19.2 | docs,korean | 한국 문서 HWP·HWPX·PDF·Office·이미지(OCR) 를 Markdown/JSON 으로 변환 |
@@ -224,6 +228,33 @@ Agent Skills 는 `SKILL.md`(YAML frontmatter + 마크다운 지시문) 를 담�
 - **점검 결과**: 설치된 사본으로 렌더링을 시험했다(`STE ✓ 0 warnings`, 외부 URL 로드 없음 — 스크립트 1개, 외부 주소 없음). 외부 접속은 ① 업데이트 확인(7일에 한 번, `raw.githubusercontent.com/.../package.json` 읽기 한 번, `CI` 나 `AM_NO_UPDATE_CHECK=1` 이면 안 함), ② `am video --voice elevenlabs` 를 **쓸 때만** ElevenLabs API 뿐이다. 업데이트 안내가 떠도 스킬은 스스로 업데이트하지 않고 사용자에게 묻도록 되어 있다.
 - **주의**: 설명이 "묻지 않아도 적극적으로 사용"이라 복잡한 답에서 스스로 발동한다. 브라우저 자동 열기가 기본 설정이므로 끄려면 `am config set open false`. `diagram-design`, `archify` 와 일부 겹친다(그쪽은 다이어그램 전용).
 - **사용 예**: "이 아키텍처를 한 페이지로 설명해줘".
+
+### google-labs-code/stitch-skills — Google Labs Stitch 디자인 스킬 (16개 전체, ⚠ Stitch MCP 필요)
+- **무엇**: Google Labs 가 낸 Stitch 연계 스킬 묶음. 텍스트·이미지로 화면을 만들고(`generate-design`), 디자인 시스템을 관리하고(`manage-design-system`), 코드에서 `DESIGN.md` 를 뽑고(`extract-design-md`), 정적 HTML 을 추출하고(`extract-static-html`), 코드를 Stitch 디자인으로 올리고(`code-to-design`, `upload-to-stitch`), React·Vite·React Native 컴포넌트로 바꾸는 것(`react-components`, `react-native`, `react-vite-dashboard`), `shadcn-ui`, `remotion` 영상, 프롬프트 개선(`enhance-prompt`)까지 포함한다.
+- **왜 넣었나**: 디자인 → 코드 → 다시 디자인으로 오가는 흐름을 에이전트가 같은 절차로 따르게 하려고.
+- **주의**: 대부분 Stitch MCP 서버와 계정이 있어야 동작한다. 저장소의 `plugins/*/skills/*/scripts/` 에 파이썬·셸·JS 스크립트(예: `upload_to_stitch.py`, `fetch-stitch.sh`)가 있어, 설치 전에 읽어 보고 쓸 것만 쓰는 것이 좋다. 와일드카드(`*`)로 전부 설치하므로 필요 없는 스킬은 `skills remove` 로 지운다.
+- **고정**: 커밋 `953d8f8` (2026-12-14 확인).
+
+### Tencent/LoopForge — 워크플로 사용량 보고 (스킬 1개만)
+- **무엇**: 외부 워크플로가 끝난 뒤 실제 모델 사용량을 AgentFlow 사용량 분석에 올리는 `report-workflow-usage` 스킬(파이썬 표준 라이브러리 스크립트 `report_usage.py`).
+- **왜 넣었나**: 같은 저장소의 다른 스킬 묶음이 필요해서가 아니라, 이 스킬 하나의 사용량 보고 절차를 쓰기 위해서.
+- **주의**: `AGENTFLOW_URL` 과 `AGENTFLOW_INSIGHT_TOKEN` 을 설정하지 않으면 아무것도 보내지 않는다. 토큰을 프롬프트나 로그에 넣지 않는다는 규칙이 스킬 안에 있다.
+- **넣지 않은 것**: 같은 저장소의 `local/` 아래 `devflow`, `brainstorming`, `writing-plans`, `tech-design` 등은 `.cursor`, `.codebuddy`, `.claude`, `.codex` 마다 복사본이 있어 이름이 겹친다. 설치 CLI 도 이 폴더들을 찾지 못해 이번 항목에서 뺐다.
+- **고정**: 커밋 `d648d89` (2026-12-14 확인).
+
+### microsoft/playwright — playwright-cli 도구와 스킬 (스킬 목록이 아니라 도구 쪽에서 설치)
+- **무엇**: `@playwright/cli` 0.1.26 을 전역 설치하고 `playwright-cli install --skills -g` 와 `--skills=agents -g` 로 같은 저장소의 `playwright-cli` 스킬을 `~/.claude/skills`, `~/.agents/skills` 에 넣는다.
+- **왜 `skills.list` 가 아닌가**: 스킬 CLI 가 이 저장소에서 찾는 것은 유지보수자용 `.claude/skills`(릴리스 노트, Chromium 이분 탐색 등)뿐이고, 사용자용 `playwright-cli`·`playwright-trace`·`playwright-component-testing` 은 `packages/playwright-core/src/tools/skills/` 아래라 찾지 못한다. 유지보수자용 스킬은 일반 사용에 필요 없어 넣지 않았다.
+- **넣지 않은 것**: `playwright-trace`, `playwright-component-testing` 은 `playwright-cli install --skills` 가 설치하지 않는다(실제 설치로 확인, 스킬 1개만 생겼다).
+- **주의**: 브라우저 바이너리는 첫 실행 때 내려받는다. 기존 `playwright-mcp` 항목과 별개다.
+- **확인**: 빈 HOME 에서 `bootstrap.sh --tools-only --tag testing` 으로 설치하고 `status.sh` 가 ✓ 로 보고함. 코드 저장소 커밋 `dcbcc87`(2026-12-14) 의 SKILL.md 를 읽었다.
+
+### anthropics/claude-quickstarts — 지식 위키 (참고용, 설치하지 않음)
+- **무엇**: `managed-agents/knowledge-wiki/`. 문서 묶음을 한 번 읽어 Claude Managed Agents 메모리 스토어에 마크다운 위키로 만들고, 그 위키에서 출처와 문서 간 충돌을 보존한 채 답하는 튜토리얼. 노트북 `distill_documents_into_knowledge_wiki.ipynb` 를 위에서 아래로 실행한다.
+- **왜 설치 목록에 넣지 않나**: 설치 가능한 `SKILL.md` 가 아니라 `skill.md`(설정 안내)와 파이썬·노트북 코드다. 스킬 CLI 가 찾지 못하고, 실행하려면 Anthropic API 키와 Managed Agents 베타 접근이 필요하다.
+- **주의**: 실행하면 API 비용이 든다. 저자 실행 기준 위키 구축 약 $16~19(노트북 실행 기록 기준). 이 비용은 노트북이 측정하지만 직접 확인해야 한다. 공개 SEC 파일을 가져오고, 사용자가 준 Office 파일은 신뢰하지 않는 입력으로 다룬다.
+- **라이선스**: 저장소 루트 `LICENSE` 와 `README.md` 기준 MIT.
+- **고정**: 커밋 `e8af19b` (2026-12-14 확인).
 
 ### 이 저장소의 로컬 스킬 (`skills/`)
 
