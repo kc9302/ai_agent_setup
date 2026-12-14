@@ -63,3 +63,9 @@ mikehasa/golive-skill#7a55f26adb35d54c8b248e6f95e60092bd9e0707 | golive | deploy
 
 # --- 시각적 답변 -------------------------------------------------------------------------
 QingYunA/answer-me-with-html#6ab72219a1bfbfc769b1ef5c65f8da688b73be46 | answer-me-with-html | docs,visual | 복잡한 답을 Markdown 초안으로 쓰면 번들 CLI 가 한 페이지 HTML 설명서(템플릿, SVG 자동 배치, 문체 점검)로 만들어 준다. 상시 모드 플러그인은 포함하지 않는다
+
+# --- 디자인 → 코드 (Google Labs Stitch; 대부분 Stitch MCP 연결이 필요) ----------------------
+google-labs-code/stitch-skills#953d8f86cb1d19517afc93350e376b56778ee73e | * | design,frontend,stitch-mcp | Google Labs 의 Stitch 스킬 16개 전체: 텍스트로 화면 생성·수정, 코드에서 DESIGN.md 추출, React/Vite/RN 컴포넌트 변환, 프롬프트 개선. Stitch MCP 가 없으면 대부분 동작하지 않는다. 저장소의 plugins/*/scripts 에 파이썬·셸·JS 스크립트가 있어 설치 후 읽고 쓴다
+
+# --- 워크플로 사용량 보고 (Tencent LoopForge 의 skills/ 한 개만) -------------------------
+Tencent/LoopForge#d648d89a97225a319d6bc458a2bf252781ef7201 | report-workflow-usage | workflow,telemetry | 외부 워크플로가 끝난 뒤 실제 모델 사용량을 AgentFlow 사용량 분석에 올리는 스킬. 주소·토큰(AGENTFLOW_URL, AGENTFLOW_INSIGHT_TOKEN)을 설정하지 않으면 아무것도 보내지 않는다. 같은 저장소의 local/ 아래 devflow·brainstorming 등 복사본은 이름이 겹치고 CLI 가 찾지 못해 넣지 않았다

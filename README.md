@@ -6,7 +6,7 @@
 
 <!-- BEGIN:generated:summary -->
 > **이 저장소가 지금 관리하는 것** (manifest 에서 자동 생성):
-> 외부 스킬 소스 **23개**(스킬을 이름으로 지정한 소스 13개 — 합쳐 스킬 52개 — + 스킬 전체를 받는 `*` 소스 10개), 이 저장소가 직접 정의한 로컬 스킬 **5개**, 도구 **21개**.
+> 외부 스킬 소스 **25개**(스킬을 이름으로 지정한 소스 14개 — 합쳐 스킬 53개 — + 스킬 전체를 받는 `*` 소스 11개), 이 저장소가 직접 정의한 로컬 스킬 **5개**, 도구 **21개**.
 >
 > **`--tag core`(작은 세트)**: 스킬 소스 `anthropics/skills`, `obra/superpowers`, `addyosmani/agent-skills`, `forrestchang/andrej-karpathy-skills`, `DietrichGebert/ponytail`, 도구 `skills-cli`, `uv`. 로컬 스킬은 포함되지 않습니다.
 <!-- END:generated:summary -->

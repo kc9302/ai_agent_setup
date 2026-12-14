@@ -37,6 +37,8 @@
 | [opendataloader-project/opendataloader-pdf](https://github.com/opendataloader-project/opendataloader-pdf) | odl-pdf | pdf,docs | opendataloader-pdf(ODL)로 PDF 를 Markdown/JSON/HTML 로 추출하는 절차: 설치된 --help 를 먼저 읽고, 최소 명령을 만들고, 종료 코드 0 이 곧 성공이 아님을 전제로 추출 결과를 검증한다. 런타임(Java 11+ 와 pip/npm 패키지)은 따로 설치해야 한다 |
 | [mikehasa/golive-skill](https://github.com/mikehasa/golive-skill) | golive | deploy,devops | 에이전트가 만든 앱을 사용자 본인의 호스팅·DB·인증·결제·이메일·DNS 계정에서 실서비스로 올리는 절차. 계획을 사람이 승인하기 전에는 계정에 쓰지 않는다 (알파 0.1.0-alpha.8) |
 | [QingYunA/answer-me-with-html](https://github.com/QingYunA/answer-me-with-html) | answer-me-with-html | docs,visual | 복잡한 답을 Markdown 초안으로 쓰면 번들 CLI 가 한 페이지 HTML 설명서(템플릿, SVG 자동 배치, 문체 점검)로 만들어 준다. 상시 모드 플러그인은 포함하지 않는다 |
+| [google-labs-code/stitch-skills](https://github.com/google-labs-code/stitch-skills) | 전체 | design,frontend,stitch-mcp | Google Labs 의 Stitch 스킬 16개 전체: 텍스트로 화면 생성·수정, 코드에서 DESIGN.md 추출, React/Vite/RN 컴포넌트 변환, 프롬프트 개선. Stitch MCP 가 없으면 대부분 동작하지 않는다. 저장소의 plugins/*/scripts 에 파이썬·셸·JS 스크립트가 있어 설치 후 읽고 쓴다 |
+| [Tencent/LoopForge](https://github.com/Tencent/LoopForge) | report-workflow-usage | workflow,telemetry | 외부 워크플로가 끝난 뒤 실제 모델 사용량을 AgentFlow 사용량 분석에 올리는 스킬. 주소·토큰(AGENTFLOW_URL, AGENTFLOW_INSIGHT_TOKEN)을 설정하지 않으면 아무것도 보내지 않는다. 같은 저장소의 local/ 아래 devflow·brainstorming 등 복사본은 이름이 겹치고 CLI 가 찾지 못해 넣지 않았다 |
 <!-- END:generated:skills -->
 
 현재 별 수 보기: `bash scripts/stars.sh`
@@ -224,6 +226,19 @@ Agent Skills 는 `SKILL.md`(YAML frontmatter + 마크다운 지시문) 를 담�
 - **점검 결과**: 설치된 사본으로 렌더링을 시험했다(`STE ✓ 0 warnings`, 외부 URL 로드 없음 — 스크립트 1개, 외부 주소 없음). 외부 접속은 ① 업데이트 확인(7일에 한 번, `raw.githubusercontent.com/.../package.json` 읽기 한 번, `CI` 나 `AM_NO_UPDATE_CHECK=1` 이면 안 함), ② `am video --voice elevenlabs` 를 **쓸 때만** ElevenLabs API 뿐이다. 업데이트 안내가 떠도 스킬은 스스로 업데이트하지 않고 사용자에게 묻도록 되어 있다.
 - **주의**: 설명이 "묻지 않아도 적극적으로 사용"이라 복잡한 답에서 스스로 발동한다. 브라우저 자동 열기가 기본 설정이므로 끄려면 `am config set open false`. `diagram-design`, `archify` 와 일부 겹친다(그쪽은 다이어그램 전용).
 - **사용 예**: "이 아키텍처를 한 페이지로 설명해줘".
+
+### google-labs-code/stitch-skills — Google Labs Stitch 디자인 스킬 (16개 전체, ⚠ Stitch MCP 필요)
+- **무엇**: Google Labs 가 낸 Stitch 연계 스킬 묶음. 텍스트·이미지로 화면을 만들고(`generate-design`), 디자인 시스템을 관리하고(`manage-design-system`), 코드에서 `DESIGN.md` 를 뽑고(`extract-design-md`), 정적 HTML 을 추출하고(`extract-static-html`), 코드를 Stitch 디자인으로 올리고(`code-to-design`, `upload-to-stitch`), React·Vite·React Native 컴포넌트로 바꾸는 것(`react-components`, `react-native`, `react-vite-dashboard`), `shadcn-ui`, `remotion` 영상, 프롬프트 개선(`enhance-prompt`)까지 포함한다.
+- **왜 넣었나**: 디자인 → 코드 → 다시 디자인으로 오가는 흐름을 에이전트가 같은 절차로 따르게 하려고.
+- **주의**: 대부분 Stitch MCP 서버와 계정이 있어야 동작한다. 저장소의 `plugins/*/skills/*/scripts/` 에 파이썬·셸·JS 스크립트(예: `upload_to_stitch.py`, `fetch-stitch.sh`)가 있어, 설치 전에 읽어 보고 쓸 것만 쓰는 것이 좋다. 와일드카드(`*`)로 전부 설치하므로 필요 없는 스킬은 `skills remove` 로 지운다.
+- **고정**: 커밋 `953d8f8` (2026-12-14 확인).
+
+### Tencent/LoopForge — 워크플로 사용량 보고 (스킬 1개만)
+- **무엇**: 외부 워크플로가 끝난 뒤 실제 모델 사용량을 AgentFlow 사용량 분석에 올리는 `report-workflow-usage` 스킬(파이썬 표준 라이브러리 스크립트 `report_usage.py`).
+- **왜 넣었나**: 같은 저장소의 다른 스킬 묶음이 필요해서가 아니라, 이 스킬 하나의 사용량 보고 절차를 쓰기 위해서.
+- **주의**: `AGENTFLOW_URL` 과 `AGENTFLOW_INSIGHT_TOKEN` 을 설정하지 않으면 아무것도 보내지 않는다. 토큰을 프롬프트나 로그에 넣지 않는다는 규칙이 스킬 안에 있다.
+- **넣지 않은 것**: 같은 저장소의 `local/` 아래 `devflow`, `brainstorming`, `writing-plans`, `tech-design` 등은 `.cursor`, `.codebuddy`, `.claude`, `.codex` 마다 복사본이 있어 이름이 겹친다. 설치 CLI 도 이 폴더들을 찾지 못해 이번 항목에서 뺐다.
+- **고정**: 커밋 `d648d89` (2026-12-14 확인).
 
 ### 이 저장소의 로컬 스킬 (`skills/`)
 
