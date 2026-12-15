@@ -9,6 +9,7 @@
 #   README.md : <!-- BEGIN:generated:summary --> ... <!-- END:generated:summary -->   (숫자 요약과 core 구성)
 #   CATALOG.md: <!-- BEGIN:generated:skills -->  ... <!-- END:generated:skills -->    (외부 스킬 소스 표)
 #   CATALOG.md: <!-- BEGIN:generated:tools -->   ... <!-- END:generated:tools -->     (도구 표)
+#   CATALOG.md: <!-- BEGIN:generated:prereqs --> ... <!-- END:generated:prereqs -->   (사전 프로그램 표)
 # 이 저장소의 로컬 스킬(skills/)은 설명을 한국어로 손으로 쓰되, 폴더가 README 에 빠지면 --check 가 실패한다.
 set -euo pipefail
 source "$(dirname "${BASH_SOURCE[0]}")/lib.sh"
@@ -19,14 +20,14 @@ MODE="write"
 case "${1:-}" in
   --check) MODE="check" ;;
   "") ;;
-  -h|--help) sed -n '2,13p' "$0"; exit 0 ;;
+  -h|--help) sed -n '2,14p' "$0"; exit 0 ;;
   *) die "unknown option: $1" ;;
 esac
 
 md() { local s="$1"; s="${s//|/\\|}"; printf '%s' "$s"; }   # 표 셀 안의 | 이스케이프
 
 gen_summary() {
-  local n_src=0 n_named=0 n_wild=0 n_tools=0 line f s arr core_src=() core_tools=()
+  local n_src=0 n_named=0 n_wild=0 n_tools=0 n_pre=0 line f s arr core_src=() core_tools=()
   while IFS= read -r line; do
     split_fields "$line"; n_src=$((n_src+1))
     if [ "${FIELDS[1]:-*}" = "*" ]; then n_wild=$((n_wild+1))
@@ -37,12 +38,13 @@ gen_summary() {
     split_fields "$line"; n_tools=$((n_tools+1))
     has_tag "${FIELDS[3]:-}" core && core_tools+=("${FIELDS[0]}")
   done < <(manifest_lines "$TOOLS_LIST")
+  while IFS= read -r line; do n_pre=$((n_pre+1)); done < <(manifest_lines "$PREREQS_LIST")
   local n_local=0
   for f in "$REPO_ROOT"/skills/*/SKILL.md; do [ -f "$f" ] && n_local=$((n_local+1)); done
 
   printf '> **이 저장소가 지금 관리하는 것** (manifest 에서 자동 생성):\n'
-  printf '> 외부 스킬 소스 **%d개**(스킬을 이름으로 지정한 소스 %d개 — 합쳐 스킬 %d개 — + 스킬 전체를 받는 `*` 소스 %d개), 이 저장소가 직접 정의한 로컬 스킬 **%d개**, 도구 **%d개**.\n' \
-    "$n_src" "$((n_src - n_wild))" "$n_named" "$n_wild" "$n_local" "$n_tools"
+  printf '> 외부 스킬 소스 **%d개**(스킬을 이름으로 지정한 소스 %d개 — 합쳐 스킬 %d개 — + 스킬 전체를 받는 `*` 소스 %d개), 이 저장소가 직접 정의한 로컬 스킬 **%d개**, 도구 **%d개**, 설치 전에 확인·설치하는 사전 프로그램 **%d개**.\n' \
+    "$n_src" "$((n_src - n_wild))" "$n_named" "$n_wild" "$n_local" "$n_tools" "$n_pre"
   printf '>\n'
   printf '> **`--tag core`(작은 세트)**: 스킬 소스 %s, 도구 %s. 로컬 스킬은 포함되지 않습니다.\n' \
     "$(printf '`%s`, ' "${core_src[@]}" | sed 's/, $//')" \
@@ -80,6 +82,23 @@ gen_tools() {
   done < <(manifest_lines "$TOOLS_LIST")
 }
 
+gen_prereqs() {
+  printf '| 사전 프로그램 | 필요한 때 | 필수 여부 | 설치 방법 | 설명 |\n|---|---|---|---|---|\n'
+  local line when req how
+  while IFS= read -r line; do
+    split_fields "$line"
+    when=""; has_tag "${FIELDS[3]:-}" skills && when="스킬"; has_tag "${FIELDS[3]:-}" tools && when="${when:+$when, }도구"
+    has_tag "${FIELDS[3]:-}" optional && req="선택" || req="필수"
+    case "${FIELDS[2]}" in
+      *"prereqs.sh\" node"*) how="공식 배포 파일을 ~/.local 에 설치(sha256 확인, 관리자 권한 불필요)" ;;
+      *"prereqs.sh\" pkg"*)  how="시스템 패키지 관리자(apt·dnf·yum·pacman·zypper·apk·brew), root/sudo 필요" ;;
+      *"npm install -g"*)     how="npm 전역 설치($(pinned_version "${FIELDS[2]}") 고정)" ;;
+      *) how="—" ;;
+    esac
+    printf '| `%s` | %s | %s | %s | %s |\n' "${FIELDS[0]}" "$when" "$req" "$(md "$how")" "$(md "${FIELDS[4]:-}")"
+  done < <(manifest_lines "$PREREQS_LIST")
+}
+
 # README 의 한 구간을 새 내용으로 바꾼 결과를 stdout 으로 낸다. 표시가 없으면 실패.
 replace_block() {
   local name="$1" content_file="$2" in_file="$3"
@@ -95,7 +114,7 @@ replace_block() {
 tmp="$(mktemp -d)"; trap 'rm -rf "$tmp"' EXIT
 cp "$README" "$tmp/readme.md"; cp "$CATALOG" "$tmp/catalog.md"
 # 블록 이름 → 파일 (summary 는 README, 표 두 개는 CATALOG)
-for spec in summary:readme skills:catalog tools:catalog; do
+for spec in summary:readme skills:catalog tools:catalog prereqs:catalog; do
   blk="${spec%%:*}"; f="$tmp/${spec##*:}.md"
   "gen_$blk" > "$tmp/$blk.txt"
   replace_block "$blk" "$tmp/$blk.txt" "$f" > "$tmp/next.md"

@@ -11,7 +11,13 @@
 #   bash bootstrap.sh --profile minimal   # 작은 세트: 스킬만(core 태그), 도구·MCP·curl|sh 없음. 처음 받는 사람의 첫 명령
 #   bash bootstrap.sh --backup        # 설치 전에, 덮어써질 기존 스킬(다른 출처·출처 불명)을 ~/.agents/skills-backup/<시각>/ 에 복사해 둔다 (Node 필요)
 #   bash bootstrap.sh --diff          # 설치하지 않고, 이미 가진 스킬과 겹치는/덮어쓸 것을 미리 보여준다 (Node 필요)
+#   bash bootstrap.sh --no-prereqs    # 사전 프로그램(git·curl·Node.js·bun 등)을 설치하지 않고 확인만 한다. 없으면 멈춘다
+#   bash bootstrap.sh --prereqs-only  # 사전 프로그램만 설치하고 끝낸다 (manifest/prereqs.list)
 #   bash bootstrap.sh --wsl           # WSL 안에 설치하는 것이 맞을 때 (WSL 홈에 .claude 가 없고 Windows 쪽에만 있으면 기본은 멈춘다)
+#
+# 먼저 manifest/prereqs.list 의 사전 프로그램(git, curl, Node.js 22.20+, python3, 빌드 도구, bun)을 확인하고 없으면 설치한다.
+# Node.js 는 관리자 권한 없이 ~/.local 에, 시스템 패키지는 root/sudo 가 가능할 때만(아니면 실행할 명령을 알려 주고 멈춘다).
+# --profile minimal 은 설치하지 않고(관리자 권한·내려받기 없음) 확인만 하며, --prereqs 를 주면 설치한다.
 #
 # 스킬은 skills.list 에 적힌 커밋에 고정해 설치하고(모든 환경에서 같은 내용), 설치가 끝나면
 # 정의한 스킬이 실제로 설치됐는지 확인한다(빠진 게 있으면 실패로 보고).
@@ -24,8 +30,13 @@ set -euo pipefail
 REPO_SLUG="${AI_SETUP_REPO:-kc9302/ai_agent_setup}"
 REPO_REF="${AI_SETUP_REF:-main}"
 
-# curl | bash 로 실행되면 저장소가 없으므로 임시로 클론한다.
+# curl | bash 로 실행되면 저장소가 없으므로 임시로 클론한다. 그러려면 git 이 먼저 있어야 한다.
 if [ -z "${BASH_SOURCE[0]:-}" ] || [ ! -f "$(dirname "${BASH_SOURCE[0]}")/scripts/lib.sh" ]; then
+  command -v git >/dev/null 2>&1 || {
+    echo "[error] git 이 없습니다. 클론 없이 실행하려면 git 이 먼저 필요합니다. 설치한 뒤 다시 실행하세요:" >&2
+    echo "        Ubuntu/Debian: sudo apt-get update && sudo apt-get install -y git    macOS: xcode-select --install    Windows: winget install Git.Git" >&2
+    exit 1
+  }
   tmp="$(mktemp -d)"
   trap 'rm -rf "$tmp"' EXIT
   echo "==> cloning $REPO_SLUG@$REPO_REF into $tmp"
@@ -54,6 +65,8 @@ ALLOW_WSL="${AI_SETUP_ALLOW_WSL:-0}"
 PROFILE="full"
 DIFF=0
 BACKUP=0
+PREREQS="auto"      # auto | 1 | 0. auto = full 프로필이면 설치, minimal 이면 확인만
+PREREQS_ONLY=0
 
 # 환경변수로도 에이전트 지정 가능: AI_SETUP_AGENTS="claude-code,codex"
 if [ -n "${AI_SETUP_AGENTS:-}" ]; then
@@ -72,6 +85,9 @@ while [ $# -gt 0 ]; do
     --tools-only)   DO_SKILLS=0 ;;
     --dry-run|-n)   DRY_RUN=1 ;;
     --wsl)          ALLOW_WSL=1 ;;
+    --prereqs)      PREREQS=1 ;;
+    --no-prereqs)   PREREQS=0 ;;
+    --prereqs-only) PREREQS=1; PREREQS_ONLY=1 ;;
     --profile)      shift; PROFILE="${1:-}" ;;
     --diff)         DIFF=1 ;;
     --backup)       BACKUP=1 ;;
@@ -91,6 +107,9 @@ case "$PROFILE" in
   *) die "알 수 없는 프로필: ${PROFILE:-(빈 값)} (full | minimal)" ;;
 esac
 
+# 사전 프로그램 설치 여부: full 은 설치, minimal 은 확인만(관리자 권한·내려받기 없이 쓰는 첫 명령이라서). --prereqs / --no-prereqs 가 우선한다.
+if [ "$PREREQS" = auto ]; then [ "$PROFILE" = minimal ] && PREREQS=0 || PREREQS=1; fi
+
 # --diff 는 설치하지 않는다. 기존 스킬과의 겹침은 skills ls --json 이 필요해 Node 설치기가 맡는다.
 if [ "$DIFF" = 1 ]; then
   dargs=(--diff)
@@ -100,6 +119,72 @@ if [ "$DIFF" = 1 ]; then
   for a in "${AGENTS[@]+"${AGENTS[@]}"}"; do dargs+=(--agent "$(trim "$a")"); done
   command -v node >/dev/null 2>&1 || die "--diff 는 node 가 필요합니다. https://nodejs.org (22.20+)"
   exec node "$(dirname "${BASH_SOURCE[0]}")/scripts/install-skills.mjs" "${dargs[@]}"
+fi
+
+# ---- 사전 프로그램 ------------------------------------------------------------
+# manifest/prereqs.list 를 위에서 아래로 처리한다. 필수(optional 태그 없음)를 준비하지 못하면 설치를 시작하지 않고 멈춘다.
+PREREQ_MISSING=()     # 필수인데 준비하지 못한 것
+PREREQ_OPT_SKIPPED=() # 선택인데 없는 것(일부 도구가 건너뛰어지거나 실패할 수 있다)
+run_prereqs() {
+  info "사전 프로그램 확인 (manifest/prereqs.list)$([ "$PREREQS" = 1 ] || printf ' — 설치하지 않고 확인만')"
+  # Node.js 를 ~/.local 에 설치하는 경로와 uv·npm -g 도구가 모두 ~/.local/bin 을 쓰므로 이번 실행의 PATH 앞에 둔다.
+  export PATH="$HOME/.local/bin:$PATH"
+  local need_s="$DO_SKILLS" need_t="$DO_TOOLS" line name check install tags desc optional rc
+  [ "$PREREQS_ONLY" = 1 ] && { need_s=1; need_t=1; }
+  while IFS= read -r -u 3 line; do
+    split_fields "$line"
+    name="${FIELDS[0]}"; check="${FIELDS[1]}"; install="${FIELDS[2]}"; tags="${FIELDS[3]:-}"; desc="${FIELDS[4]:-}"
+    { [ "$need_s" = 1 ] && has_tag "$tags" skills; } || { [ "$need_t" = 1 ] && has_tag "$tags" tools; } || continue
+    optional=0; has_tag "$tags" optional && optional=1
+    # 선택 항목은 일부 태그만 받을 때(--tag)와 minimal 에서는 필요 없다.
+    if [ "$optional" = 1 ] && [ -n "$TAG" ]; then continue; fi
+    if bash -c "$check" 2>/dev/null; then
+      printf '  %s✓%s %-12s already installed\n' "$C_GREEN" "$C_RESET" "$name"; continue
+    fi
+    if [ "$PREREQS" != 1 ]; then
+      if [ "$optional" = 1 ]; then printf '  %s↷%s %-12s 없음 (선택)\n' "$C_YELLOW" "$C_RESET" "$name"; PREREQ_OPT_SKIPPED+=("$name")
+      else printf '  %s✗%s %-12s 없음 (필수) — %s\n' "$C_RED" "$C_RESET" "$name" "$desc"; PREREQ_MISSING+=("$name"); fi
+      continue
+    fi
+    printf '  %s→%s %-12s %s\n' "$C_BOLD" "$C_RESET" "$name" "$desc"
+    rc=0
+    if [ "$DRY_RUN" = 1 ] && ! printf '%s' "$install" | grep -q 'scripts/prereqs.sh'; then
+      printf '%s$ %s%s\n' "$C_DIM" "$install" "$C_RESET"      # 계획만. npm 등 직접 설치 명령은 실행하지 않는다
+    else
+      printf '%s$ %s%s\n' "$C_DIM" "$install" "$C_RESET"
+      AI_SETUP_DRY_RUN="$DRY_RUN" bash -c "$install" || rc=$?
+      if [ "$rc" = 0 ] && [ "$DRY_RUN" != 1 ] && ! bash -c "$check" 2>/dev/null; then
+        warn "$name: 설치 명령은 끝났지만 아직 쓸 수 없습니다 (PATH 또는 버전 확인 필요)"; rc=1
+      fi
+    fi
+    [ "$rc" = 0 ] && continue
+    if [ "$optional" = 1 ]; then
+      printf '  %s↷%s %-12s 건너뜀 (선택, 위 사유 참고)\n' "$C_YELLOW" "$C_RESET" "$name"; PREREQ_OPT_SKIPPED+=("$name")
+    else
+      printf '  %s✗%s %-12s 준비하지 못함 (필수)\n' "$C_RED" "$C_RESET" "$name"; PREREQ_MISSING+=("$name")
+    fi
+  done 3< <(manifest_lines "$PREREQS_LIST")
+
+  if [ ${#PREREQ_MISSING[@]} -gt 0 ]; then
+    if [ "$DRY_RUN" = 1 ]; then
+      warn "필수 사전 프로그램이 없습니다: ${PREREQ_MISSING[*]} (--dry-run 이라 계속 진행합니다)"
+    else
+      error "필수 사전 프로그램을 준비하지 못해 설치를 시작하지 않습니다: ${PREREQ_MISSING[*]}"
+      printf '    위의 "수동 설치 필요" 명령을 실행한 뒤 같은 명령을 다시 실행하세요.\n' >&2
+      [ "$PREREQS" = 1 ] || printf '    자동으로 설치하려면 --no-prereqs 를 빼거나 --prereqs 를 붙이세요.\n' >&2
+      exit 1
+    fi
+  fi
+  if [ ${#PREREQ_OPT_SKIPPED[@]} -gt 0 ]; then
+    info "선택 사전 프로그램 ${#PREREQ_OPT_SKIPPED[@]}개 없음: ${PREREQ_OPT_SKIPPED[*]} — 이를 쓰는 일부 도구가 건너뛰어지거나 실패할 수 있습니다"
+  fi
+}
+
+if [ "$PREREQS" = 1 ] || [ "$PREREQS_ONLY" = 1 ]; then
+  run_prereqs
+  if [ "$PREREQS_ONLY" = 1 ]; then info "사전 프로그램 단계 끝"; exit 0; fi
+elif [ "$DO_SKILLS" = 1 ] || [ "$DO_TOOLS" = 1 ]; then
+  run_prereqs   # --no-prereqs / minimal: 설치하지 않고 확인만 하고, 필수가 없으면 어떻게 하면 되는지 알리며 멈춘다
 fi
 
 # --backup: 스킬 설치 전에 덮어써질 기존 스킬을 복사해 둔다. 겹침 판정은 Node 설치기가 하므로 거기에 맡기고, 복사에 실패하면 설치하지 않는다.
@@ -123,7 +208,7 @@ run() {
 # ---- 사전 점검 --------------------------------------------------------------
 command -v git  >/dev/null 2>&1 || die "git 이 필요합니다."
 if [ "$DO_SKILLS" = 1 ] || [ "$DO_TOOLS" = 1 ]; then
-  command -v node >/dev/null 2>&1 || die "node/npm 이 필요합니다. https://nodejs.org (22.20+)"
+  command -v node >/dev/null 2>&1 || die "node/npm 이 필요합니다 (22.20+). bash bootstrap.sh --prereqs 로 자동 설치하거나 https://nodejs.org"
   command -v npx  >/dev/null 2>&1 || die "npx 가 필요합니다."
   # skills CLI(1.5.2x 이후)는 Node 22.20+ 를 요구한다. 더 낮으면 `npx -y skills` 가 조용히 옛 버전(1.5.18)으로 내려가
   # 고정 커밋 설치가 전부 실패한다. 스킬 단계가 있을 때만 확인하고, --dry-run 은 경고만 한다.
