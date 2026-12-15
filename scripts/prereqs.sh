@@ -75,6 +75,16 @@ need_priv() {
   return 1
 }
 
+# (맥의 bash 3.2 는 $( ) 안의 case 문을 파싱하지 못해 함수로 뺀다)
+winget_id() {
+  case "$1" in
+    git)     printf 'Git.Git' ;;
+    curl)    printf 'cURL.cURL' ;;
+    python3) printf 'Python.Python.3.13' ;;
+    *)       printf '%s' "$1" ;;
+  esac
+}
+
 cmd_pkg() {
   local want="${1:-}" pm names
   [ -n "$want" ] || { error "usage: prereqs.sh pkg <이름>"; return 2; }
@@ -82,7 +92,7 @@ cmd_pkg() {
   names="$(pkg_names "$pm" "$want")"
   case "$pm" in
     windows)
-      manual "winget install $(case "$want" in git) echo Git.Git ;; curl) echo cURL.cURL ;; python3) echo Python.Python.3.13 ;; *) echo "$want" ;; esac)" \
+      manual "winget install $(winget_id "$want")" \
         "Windows(Git Bash)에서는 자동 설치하지 않습니다. WSL(Ubuntu)을 쓰면 apt 로 자동 설치됩니다." ; return ;;
     none)
       manual "패키지 관리자를 찾지 못했습니다. '$want' 를 직접 설치하세요" \
