@@ -6,7 +6,7 @@
 
 <!-- BEGIN:generated:summary -->
 > **이 저장소가 지금 관리하는 것** (manifest 에서 자동 생성):
-> 외부 스킬 소스 **26개**(스킬을 이름으로 지정한 소스 15개 — 합쳐 스킬 54개 — + 스킬 전체를 받는 `*` 소스 11개), 이 저장소가 직접 정의한 로컬 스킬 **5개**, 도구 **22개**.
+> 외부 스킬 소스 **26개**(스킬을 이름으로 지정한 소스 15개 — 합쳐 스킬 54개 — + 스킬 전체를 받는 `*` 소스 11개), 이 저장소가 직접 정의한 로컬 스킬 **5개**, 도구 **22개**, 설치 전에 확인·설치하는 사전 프로그램 **6개**.
 >
 > **`--tag core`(작은 세트)**: 스킬 소스 `anthropics/skills`, `obra/superpowers`, `addyosmani/agent-skills`, `forrestchang/andrej-karpathy-skills`, `DietrichGebert/ponytail`, 도구 `skills-cli`, `uv`. 로컬 스킬은 포함되지 않습니다.
 <!-- END:generated:summary -->
@@ -46,7 +46,7 @@
 
 - Skill sources are pinned to 40-character commits, so every machine gets the same content. After installing, the installer compares the skill *names* against `skills ls` because the skills CLI silently skips names that do not match.
 - CLI tools (`manifest/tools.list`) are pinned to exact versions (npm `@x.y.z`, uv `==x.y.z`, git commits, install scripts checked against a sha256). Transitive dependencies are not pinned, and an upstream deleting a pinned version or commit cannot be prevented; a weekly `pin-health` workflow only checks that every pin can still be fetched and opens an issue if not.
-- Cross-platform path: `git clone --depth 1 --branch main https://github.com/kc9302/ai_agent_setup.git`, then `node scripts/install-skills.mjs` (Node.js 22.20+ and git; skills only). `bash bootstrap.sh` installs skills and tools on Linux, macOS, WSL and Git Bash.
+- Cross-platform path: `git clone --depth 1 --branch main https://github.com/kc9302/ai_agent_setup.git`, then `node scripts/install-skills.mjs` (Node.js 22.20+ and git; skills only). `bash bootstrap.sh` first checks and installs the prerequisites (git, curl, Node.js 22.20+, python3, build tools, bun; Node.js into ~/.local with a pinned sha256, system packages only with root/sudo), then installs skills and tools on Linux, macOS, WSL and Git Bash; `bash scripts/status.sh --check` exits non-zero if anything defined is missing.
 - Verified: a clean Linux environment with Claude Code, and GitHub Actions runners (ubuntu, macOS, Windows). Not verified: a real MacBook, real WSL, Codex, Cursor, Gemini CLI, OpenCode.
 - Fork it and replace `manifest/skills.list` and `manifest/tools.list` with your own lists. `bash scripts/validate.sh` checks the format.
 - The docs are in Korean; `CATALOG.md` explains what each entry is and why it is included.
@@ -133,7 +133,7 @@ npx skills add kc9302/ai_agent_setup --skill persona-sim-review -g -y
 npx skills ls -g                                                  # 설치된 스킬 확인
 ```
 
-요구사항: `git`, Node.js 22.20+ (`npx`). 선택: `jq` (discover 용), `GITHUB_TOKEN` (API rate limit 완화).
+요구사항: `bash`, `git`. 나머지 사전 프로그램(curl, Node.js 22.20+, python3, 빌드 도구, bun)은 `bash bootstrap.sh` 가 **먼저 확인하고 없으면 설치합니다**(`manifest/prereqs.list`, Node.js 는 관리자 권한 없이 `~/.local` 에 해시 확인 후 설치, 시스템 패키지는 root/sudo 가 될 때만, 아니면 실행할 명령을 알려 주고 멈춤). 건너뛰려면 `--no-prereqs`. 설치가 끝났는지는 `bash scripts/status.sh --check` 가 종료 코드로 알려 줍니다. 선택: `jq` (discover 용), `GITHUB_TOKEN` (API rate limit 완화).
 
 ## 옵션
 

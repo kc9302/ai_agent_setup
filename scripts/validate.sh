@@ -68,6 +68,51 @@ while IFS= read -r -u 3 line; do
 done 3< <(manifest_lines "$TOOLS_LIST")
 printf '    %d tool(s)\n' "$n"
 
+info "validating $PREREQS_LIST"
+declare -A seen_p=()
+n=0; node_idx=0; bun_idx=0
+while IFS= read -r -u 3 line; do
+  n=$((n + 1))
+  split_fields "$line"
+  name="${FIELDS[0]:-}"; check="${FIELDS[1]:-}"; install="${FIELDS[2]:-}"; tags="${FIELDS[3]:-}"; desc="${FIELDS[4]:-}"
+  [ ${#FIELDS[@]} -eq 5 ] || fail "prereqs.list: expected 5 fields, got ${#FIELDS[@]}: $line"
+  [ -n "$name" ] && [ -n "$check" ] && [ -n "$install" ] && [ -n "$desc" ] || fail "prereqs.list: 빈 필드가 있습니다: $line"
+  bash -n <(printf '%s\n' "$check")   2>/dev/null || fail "prereqs.list: check is not valid shell for $name"
+  bash -n <(printf '%s\n' "$install") 2>/dev/null || fail "prereqs.list: install is not valid shell for $name"
+  [ -z "${seen_p[$name]:-}" ] || fail "prereqs.list: duplicate $name"
+  seen_p[$name]=1
+  has_tag "$tags" skills || has_tag "$tags" tools || fail "prereqs.list: $name 의 tags 에 skills 또는 tools 가 있어야 합니다 (언제 필요한지)"
+  [ "$name" != node ] || node_idx=$n
+  [ "$name" != bun ]  || bun_idx=$n
+  # install 은 이 저장소의 prereqs.sh 를 부르거나, 버전을 고정한 npm 설치여야 한다. 받은 스크립트를 바로 실행하지 않는다.
+  if printf '%s' "$install" | grep -qE 'npm install -g'; then
+    while IFS= read -r tok; do
+      [[ "$tok" =~ ^(@[^/@]+/)?[^@/]+@[0-9] ]] || fail "prereqs.list: $name 의 npm 패키지 '$tok' 에 버전이 없습니다"
+    done < <(printf '%s' "$install" | grep -oE 'npm install -g +[^ ;&|]+' | sed -E 's/npm install -g +//')
+  else
+    printf '%s' "$install" | grep -q 'scripts/prereqs.sh' || fail "prereqs.list: $name 의 install 은 scripts/prereqs.sh 를 부르거나 버전을 고정한 npm install -g 여야 합니다"
+  fi
+  printf '%s' "$install" | grep -qE '(^|[ ;&|])(curl|wget)[[:space:]]+-' && fail "prereqs.list: $name 의 install 에 curl/wget 이 직접 들어 있습니다 (scripts/prereqs.sh 안에서 해시 확인 후 받습니다)"
+done 3< <(manifest_lines "$PREREQS_LIST")
+printf '    %d prerequisite(s)\n' "$n"
+[ -n "${seen_p[git]:-}" ] && [ -n "${seen_p[node]:-}" ] || fail "prereqs.list: git 과 node 항목은 필수입니다"
+if [ "$bun_idx" -gt 0 ] && [ "$node_idx" -ge "$bun_idx" ]; then fail "prereqs.list: bun(npm 으로 설치)은 node 보다 뒤에 있어야 합니다"; fi
+
+info "validating $NODE_PIN"
+pin_ver="$(awk '$1=="version"{print $2; exit}' "$NODE_PIN" 2>/dev/null || true)"
+[[ "$pin_ver" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || fail "node.pin: version 형식이 아닙니다: '$pin_ver'"
+if [[ "$pin_ver" =~ ^([0-9]+)\.([0-9]+)\. ]]; then
+  pmaj="${BASH_REMATCH[1]}"; pmin="${BASH_REMATCH[2]}"
+  if [ "$pmaj" -lt 22 ] || { [ "$pmaj" -eq 22 ] && [ "$pmin" -lt 20 ]; }; then fail "node.pin: $pin_ver 은 skills CLI 가 요구하는 22.20 보다 낮습니다"; fi
+fi
+for plat in linux-x64 linux-arm64 darwin-x64 darwin-arm64; do
+  h="$(awk -v p="$plat" '$1=="sha256" && $2==p {print $3; exit}' "$NODE_PIN" 2>/dev/null || true)"
+  [[ "$h" =~ ^[0-9a-f]{64}$ ]] || fail "node.pin: $plat 의 sha256 이 64자리 소문자 hex 가 아닙니다"
+done
+
+info "testing prereqs.sh"
+bash "$REPO_ROOT/scripts/test-prereqs.sh" >/dev/null || fail "scripts/test-prereqs.sh 실패 (bash scripts/test-prereqs.sh 로 상세 확인)"
+
 # 설치기가 쓰는 skills CLI 버전(manifest/skills-cli.version)과 도구 항목(skills-cli)이 같은 버전이어야 한다.
 scli="$(grep -Ev '^[[:space:]]*(#|$)' "$MANIFEST_DIR/skills-cli.version" | head -1 | tr -d '[:space:]')"
 tool_scli="$(manifest_lines "$TOOLS_LIST" | while IFS= read -r l; do split_fields "$l"; if [ "${FIELDS[0]}" = skills-cli ]; then printf '%s' "${FIELDS[2]}"; fi; done)"

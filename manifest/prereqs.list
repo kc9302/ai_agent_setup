@@ -1,0 +1,23 @@
+# ─────────────────────────────────────────────────────────────────────────────
+# prereqs.list — 스킬·도구를 설치하기 "전에" 있어야 하는 프로그램. bootstrap.sh 가 도구·스킬 설치 앞에서 확인하고,
+# 없으면 설치한다. 위에서 아래 순서로 처리한다(node 뒤에 npm 으로 설치하는 bun 이 온다).
+#
+# 형식 (tools.list 와 같다. 파이프 구분, '#' 은 주석, 셸 안의 파이프는 '\|'):
+#   name | check | install | tags | description
+#
+#   check   : 이미 쓸 수 있는지 확인하는 셸 명령. 종료코드 0 이면 건너뜀
+#   install : 설치 셸 명령. 종료코드 75 는 '이 환경에서는 자동 설치 불가(수동 안내를 출력함)'
+#   tags    : 언제 필요한지.  skills = 스킬 설치에 필요,  tools = 도구 설치에 필요,
+#             optional = 없어도 진행한다(일부 도구만 건너뛰거나 실패할 수 있음). --tag 로 일부만 받거나 minimal 이면 optional 은 건너뛴다
+#   AI_SETUP_ROOT 는 이 저장소의 루트다.
+#
+# 시스템 패키지(git, curl, python3, build-tools)는 apt/dnf/yum/pacman/zypper/apk/brew 를 감지해 설치한다. 관리자 권한이
+# 필요하면 root 이거나 sudo 를 쓸 수 있을 때만 하고(터미널이면 비밀번호를 묻는다), 아니면 실행할 명령을 알려 주고 멈춘다.
+# Node.js 는 관리자 권한 없이 ~/.local 에 공식 배포 파일을 sha256 확인 후 설치한다(manifest/node.pin).
+# ─────────────────────────────────────────────────────────────────────────────
+git         | command -v git >/dev/null 2>&1 | bash "$AI_SETUP_ROOT/scripts/prereqs.sh" pkg git | skills,tools | 소스를 받는 데 필요. 스킬 CLI 도 git 으로 고정 커밋을 받는다
+curl        | command -v curl >/dev/null 2>&1 | bash "$AI_SETUP_ROOT/scripts/prereqs.sh" pkg curl | tools | 도구 설치 스크립트와 릴리스 파일을 내려받는다
+node        | node -e 'const [a,b]=process.versions.node.split(".").map(Number);process.exit(a>22\|\|(a===22&&b>=20)?0:1)' >/dev/null 2>&1 && command -v npx >/dev/null 2>&1 | bash "$AI_SETUP_ROOT/scripts/prereqs.sh" node | skills,tools | Node.js 22.20+ 와 npm/npx. skills CLI 와 npm 도구가 쓴다. 없거나 낮으면 공식 배포 파일을 ~/.local 에 설치한다(관리자 권한 불필요)
+python3     | python3 -c 'import sys' >/dev/null 2>&1 | bash "$AI_SETUP_ROOT/scripts/prereqs.sh" pkg python3 | tools,optional | uv 설치 스크립트가 막힐 때의 대체 경로(pip). 없어도 uv 가 설치되면 Python 도구는 uv 가 받아 쓴다
+build-tools | if [ "$(uname -s)" = Darwin ]; then xcode-select -p >/dev/null 2>&1; else command -v cc >/dev/null 2>&1 && command -v make >/dev/null 2>&1; fi | bash "$AI_SETUP_ROOT/scripts/prereqs.sh" pkg build-tools | tools,optional | C 컴파일러와 make. 미리 빌드된 파일이 없을 때 네이티브 모듈(graft 등)을 빌드한다. 없으면 그 도구만 건너뛰거나 실패한다
+bun         | command -v bun >/dev/null 2>&1 | npm install -g bun@1.4.5 | tools,optional | JavaScript 런타임·패키지 관리자. bun/bunx 를 부르는 스킬·도구가 있는 환경에서 필요하다. npm 패키지(@oven/bun-*)로 고정 버전을 설치한다

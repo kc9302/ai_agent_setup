@@ -6,6 +6,8 @@ REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 MANIFEST_DIR="$REPO_ROOT/manifest"
 SKILLS_LIST="$MANIFEST_DIR/skills.list"
 TOOLS_LIST="$MANIFEST_DIR/tools.list"
+PREREQS_LIST="$MANIFEST_DIR/prereqs.list"
+NODE_PIN="$MANIFEST_DIR/node.pin"
 
 # ---- 출력 -------------------------------------------------------------------
 if [ -t 1 ] && [ -z "${NO_COLOR:-}" ]; then

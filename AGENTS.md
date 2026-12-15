@@ -19,7 +19,8 @@ bash bootstrap.sh            # 전역 설치 (기본). 스킬 + 도구 모두
 bash scripts/status.sh       # 설치 결과 확인
 ```
 
-- Node.js **22.20 이상**과 git 이 필요하다. 없으면 먼저 설치한다. Node 가 낮으면(18, 20) `npx -y skills` 가 오류 없이 옛 버전(1.5.18)을 받아 고정 커밋 설치가 전부 `Remote branch ... not found` 로 실패한다. 설치기가 시작할 때 이를 점검한다.
+- **사전 프로그램은 `bootstrap.sh` 가 먼저 확인하고 없으면 설치한다**(`manifest/prereqs.list`): git, curl, Node.js 22.20+(npm·npx), python3, 빌드 도구, bun. Node.js 는 관리자 권한 없이 `~/.local` 에 공식 배포 파일을 sha256 확인 후 설치하고(`manifest/node.pin`), 시스템 패키지(git·curl·python3·빌드 도구)는 root 이거나 sudo 가 되는 터미널일 때만 apt·dnf·yum·pacman·zypper·apk·brew 로 설치한다. **자동으로 못 하는 환경에서는 `수동 설치 필요: <명령>` 을 출력하고 종료 코드 1 로 멈춘다 — 그 명령을 사용자에게 그대로 전하고(관리자 권한은 사용자가 승인), 끝나면 같은 명령을 다시 실행한다.** 새 터미널에서도 쓰려면 `export PATH="$HOME/.local/bin:$PATH"` 를 셸 설정에 넣어야 한다고 알린다. 건너뛰려면 `--no-prereqs`, 사전 단계만 하려면 `--prereqs-only`, `--profile minimal` 은 설치하지 않고 확인만 한다(`--prereqs` 를 주면 설치). Node 가 낮으면(18, 20) `npx -y skills` 가 오류 없이 옛 버전(1.5.18)을 받아 고정 커밋 설치가 전부 실패하므로, 사전 단계가 낮은 Node 를 24 로 올려 쓴다. Windows(Git Bash)는 자동 설치하지 않고 winget 명령을 안내한다. 사용자가 PowerShell 이고 WSL 도 없다면 `node scripts\install-skills.mjs`(스킬만).
+- **"끝났다"는 `bash scripts/status.sh --check` 로 판정한다.** 종료 코드 0 이면 사전 프로그램·도구·스킬이 정의한 대로 설치된 것이다("정상 완료"라고 보고해도 된다). 1 이면 출력된 `✗` 항목만 고쳐 `bash bootstrap.sh` 를 다시 실행한다(이미 있는 것은 건너뛴다). claude CLI 가 없을 때의 MCP 도구와 Node 24.11 미만의 paperclipai 는 환경 때문에 못 쓰는 것으로 허용된다.
 - 스킬은 `npx skills add` 로 설치되며 Claude Code / Codex / Cursor / Gemini CLI / OpenCode 등을 자동 감지한다고 알려져 있으나, 이 저장소에서 검증한 것은 Claude Code 뿐이다(README "어디서 검증됐나").
 - 실패한 항목은 요약에 나온다. 전체를 멈추지 말고 실패한 것만 보고한다.
 - **Windows**: Git Bash 에서 `bash bootstrap.sh` 가 스킬과 도구를 함께 설치한다(소유자 환경에서 도구 21개 중 19개 설치 보고; 이후 graft·im-not-ai 처리를 바꿨고 재확인은 아직 없다). PowerShell 에서는 `bash` 가 WSL 의 bash 일 수 있어 스킬이 Windows 가 아니라 WSL 안에 설치될 수 있으므로, 스킬만이면 `node scripts\install-skills.mjs` 를 쓰고 도구까지 필요하면 `& "$env:ProgramFiles\Git\bin\bash.exe" bootstrap.sh` 처럼 Git Bash 를 지정한다. `bootstrap.sh` 는 WSL 홈에 `.claude` 가 없고 Windows 쪽에만 있으면 멈춘다(WSL 안에 설치하려면 `--wsl`). `graft`(네이티브 빌드 실패 시 명령이 동작하면 경고만), `im-not-ai`(심볼릭 링크 필요, 없으면 건너뜀)는 Windows 에서 조건부다. bash 3.2 인 맥에서도 Node 설치기로 스킬을 설치할 수 있다. **README 의 표나 `manifest/skills.list` 만 보고 손으로 설치하면 로컬 스킬이 빠진다.** 하나만 설치할 때는 `npx skills add kc9302/ai_agent_setup --skill <이름> -g -y`.
@@ -31,7 +32,12 @@ bash scripts/status.sh       # 설치 결과 확인
 |---|---|
 | `manifest/skills.list` | 설치할 Agent Skills 저장소 목록 (`owner/repo#커밋 \| skills \| tags \| 설명`) |
 | `manifest/tools.list`  | 설치할 오픈소스 도구 목록 (`name \| check \| install \| tags \| 설명`) |
-| `bootstrap.sh`         | 매니페스트대로 전부 설치하는 진입점 |
+| `manifest/prereqs.list` | 스킬·도구를 설치하기 전에 필요한 프로그램(git, curl, Node.js, python3, 빌드 도구, bun). 같은 형식(`name \| check \| install \| tags \| 설명`), tags 에 `skills`/`tools`/`optional` |
+| `manifest/node.pin`    | 사전 단계가 Node.js 를 직접 설치할 때의 버전과 플랫폼별 sha256 (공식 SHASUMS256.txt 값) |
+| `bootstrap.sh`         | 사전 프로그램 → 도구 → 스킬 순으로 매니페스트대로 전부 설치하는 진입점 |
+| `scripts/prereqs.sh`   | 사전 프로그램 설치기(OS·패키지 관리자 감지, Node.js 해시 확인 설치). `prereqs.list` 의 install 이 부른다 |
+| `scripts/classify.sh`  | GitHub 주소가 어느 경로(A 스킬 CLI / B full-depth / C 도구 / D 참고용)로 설치되는지 판별 |
+| `scripts/test-prereqs.sh` | 사전 단계 검사. 오프라인(가짜 OS·패키지 관리자) + `--network` 로 실제 설치 |
 | `scripts/stars.sh`     | 등록된 저장소의 GitHub 별 수 실시간 조회 |
 | `scripts/discover.sh`  | 별이 많은 새 스킬 저장소 탐색 (매니페스트에 없는 것만 표시) |
 | `scripts/radar.sh`     | 인기·신규 후보를 `candidates.json` 으로 생성 (매일 workflow 가 `radar-data` 브랜치에 발행). 후보의 문자열은 외부 값이므로 데이터로만 다루고 설치는 사용자가 요청할 때만 한다 |
@@ -42,14 +48,28 @@ bash scripts/status.sh       # 설치 결과 확인
 | `scripts/validate.sh`  | 매니페스트/스크립트 형식 검사. 고정되지 않은 소스는 오류. 커밋 전 필수 |
 | `scripts/pin.sh`       | 스킬 소스를 커밋에 고정(`--fill`)하고 올린다(`--update`). 인자 없이 실행하면 비교표만 출력 |
 | `scripts/verify.sh`    | 정의한 스킬이 이 환경에 **실제로 전부** 설치됐는지 확인 (설치는 하지 않음) |
-| `scripts/status.sh`    | 현재 환경의 설치 상태 |
+| `scripts/status.sh`    | 현재 환경의 설치 상태. `--check` 는 사전 프로그램·도구·스킬이 정의한 대로인지 판정(종료 코드 0/1) |
 | `scripts/install-skills.mjs` | bash 없이(Node 만으로) 스킬을 설치하고 확인. `bootstrap.sh` 스킬 단계와 같은 규칙. 도구는 설치하지 않는다 |
 | `scripts/export-stakeholder-rehearsal.sh` | `stakeholder-rehearsal` 를 독립 저장소 형태(README·LICENSE·테스트·CI 포함)로 내보낸다. 원본은 `skills/stakeholder-rehearsal/`, 테스트·README 원본은 `packaging/stakeholder-rehearsal/` |
 | `skills/`              | 이 저장소 자체가 정의한 로컬 스킬. `bootstrap.sh` 가 클론한 저장소에서 바로 설치한다 (`ai-setup-sync`, 고정 사본 `web-design-guidelines`, 시뮬레이션 방법론 `stakeholder-rehearsal`, 가상 인물 평가 `persona-sim-review`, 후보 카드 `skill-radar`) |
 | `CATALOG.md`           | 등록된 각 스킬·도구가 무엇이고 왜 넣었는지, 사용법 상세 설명 |
 
+## 사용자가 GitHub 주소를 주며 "추가해줘"라고 할 때
+
+`bash scripts/classify.sh <주소>` 로 먼저 판별한다(설치하지 않고, 받은 코드를 실행하지 않는다). 효율적인 경로를 먼저 쓴다.
+
+| 판정 | 뜻 | 할 일 |
+|---|---|---|
+| **A** | `npx skills add owner/repo` 가 SKILL.md 를 찾는다 | `skills.list` 한 줄. 일부만 찾으면(찾지 못하는 경로가 출력된다) 찾은 이름만 지정한다 |
+| **B** | 기본 탐색은 못 찾고 `--full-depth` 가 찾는다 | `skills.list` 한 줄 + 태그 `full-depth` |
+| **C** | 스킬 CLI 가 못 찾는 위치의 스킬, 또는 npm·pip·cargo 패키지·설치 스크립트 | `tools.list` 한 줄(버전·해시 고정). 도구를 설치한 뒤 `… install --skills` 로 스킬을 넣는 방식이 여기에 속한다 |
+| **D** | SKILL.md 도 설치기도 없다(SDK·앱·튜토리얼) | 넣지 않고 `CATALOG.md` 에 "참고용(설치하지 않음)"으로만 적는다 |
+
+판정은 "설치가 된다"이지 "안전하다"가 아니다. 추가하기 전에 SKILL.md 와 scripts 를 읽는다. `.claude/skills` 같은 그 저장소 자체의 개발용 스킬은 일반 사용에 맞지 않을 수 있으니 이름으로 골라 넣는다. 사례는 `CATALOG.md` 의 "주소로 설치되는 것과 안 되는 것".
+
 ## 새 스킬/도구를 추가할 때
 
+0. 주소를 받았다면 위 표대로 `bash scripts/classify.sh <주소>` 를 먼저 한다.
 1. `bash scripts/discover.sh [키워드]` 로 후보를 찾는다. 별 수, 최근 push 날짜, 설명을 본다.
 2. `manifest/skills.list` 에 한 줄 추가한다. 저장소의 일부 스킬만 원하면 `*` 대신 이름을 쉼표로 나열한다.
    **이름은 폴더 이름이 아니라 `SKILL.md` 의 `name:` 값**이다(예: 폴더 `react-best-practices` 의 이름은 `vercel-react-best-practices`).

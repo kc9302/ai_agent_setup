@@ -44,6 +44,21 @@
 
 현재 별 수 보기: `bash scripts/stars.sh`
 
+### 사전 프로그램 (`manifest/prereqs.list`)
+
+스킬·도구를 설치하기 **전에** `bootstrap.sh` 가 확인하고, 없으면 설치합니다. 필수(`필수`)를 준비하지 못하면 설치를 시작하지 않고 실행할 명령을 알려 주며 멈춥니다. 선택(`선택`)이 없으면 그것을 쓰는 일부 도구만 건너뛰거나 실패합니다. Node.js 버전과 해시는 `manifest/node.pin` 에 고정합니다.
+
+<!-- BEGIN:generated:prereqs -->
+| 사전 프로그램 | 필요한 때 | 필수 여부 | 설치 방법 | 설명 |
+|---|---|---|---|---|
+| `git` | 스킬, 도구 | 필수 | 시스템 패키지 관리자(apt·dnf·yum·pacman·zypper·apk·brew), root/sudo 필요 | 소스를 받는 데 필요. 스킬 CLI 도 git 으로 고정 커밋을 받는다 |
+| `curl` | 도구 | 필수 | 시스템 패키지 관리자(apt·dnf·yum·pacman·zypper·apk·brew), root/sudo 필요 | 도구 설치 스크립트와 릴리스 파일을 내려받는다 |
+| `node` | 스킬, 도구 | 필수 | 공식 배포 파일을 ~/.local 에 설치(sha256 확인, 관리자 권한 불필요) | Node.js 22.20+ 와 npm/npx. skills CLI 와 npm 도구가 쓴다. 없거나 낮으면 공식 배포 파일을 ~/.local 에 설치한다(관리자 권한 불필요) |
+| `python3` | 도구 | 선택 | 시스템 패키지 관리자(apt·dnf·yum·pacman·zypper·apk·brew), root/sudo 필요 | uv 설치 스크립트가 막힐 때의 대체 경로(pip). 없어도 uv 가 설치되면 Python 도구는 uv 가 받아 쓴다 |
+| `build-tools` | 도구 | 선택 | 시스템 패키지 관리자(apt·dnf·yum·pacman·zypper·apk·brew), root/sudo 필요 | C 컴파일러와 make. 미리 빌드된 파일이 없을 때 네이티브 모듈(graft 등)을 빌드한다. 없으면 그 도구만 건너뛰거나 실패한다 |
+| `bun` | 도구 | 선택 | npm 전역 설치(1.4.5 고정) | JavaScript 런타임·패키지 관리자. bun/bunx 를 부르는 스킬·도구가 있는 환경에서 필요하다. npm 패키지(@oven/bun-*)로 고정 버전을 설치한다 |
+<!-- END:generated:prereqs -->
+
 ### 도구 (`manifest/tools.list`)
 
 <!-- BEGIN:generated:tools -->
@@ -74,6 +89,19 @@
 <!-- END:generated:tools -->
 
 ---
+
+## 주소로 설치되는 것과 안 되는 것
+
+"이 GitHub 주소를 설치해줘"가 그대로 되는 저장소와 안 되는 저장소가 있습니다. `bash scripts/classify.sh <주소>` 가 이 구분을 합니다(설치하지 않고, 받은 코드를 실행하지 않음). 효율적인 경로를 먼저 씁니다.
+
+| 판정 | 뜻 | 넣는 곳 | 이 저장소에서 겪은 예 |
+|---|---|---|---|
+| **A** 바로 설치 | `npx skills add owner/repo` 가 SKILL.md 를 찾는다 | `skills.list` 한 줄 | `google-labs-code/stitch-skills`(16개 전체), `agents365-ai/drawio-skill`, `Tencent/LoopForge` — 단 SKILL.md 21개 중 `report-workflow-usage` 1개만 찾는다(나머지는 `.cursor`·`.codex` 같은 에이전트 폴더 안 복사본) |
+| **B** 깊은 경로 | 기본 탐색은 못 찾고 `--full-depth` 가 찾는다 | `skills.list` + 태그 `full-depth` | `muratcankoylan/Agent-Skills-for-Context-Engineering` |
+| **C** 도구 쪽 설치기 | 스킬 CLI 가 못 찾는 위치의 스킬이거나 npm·pip·cargo 패키지·설치 스크립트가 설치 수단 | `tools.list` | `microsoft/playwright` — 사용자용 스킬 3개가 `packages/…/src/tools/skills/` 에 있어 스킬 CLI 는 개발자용 `.claude/skills` 8개만 찾는다. 대신 `@playwright/cli` 를 설치하고 `playwright-cli install --skills` 로 넣는다(스킬 1개). `hyperresearch`·`officecli-skills` 도 이 방식 |
+| **D** 설치할 것 없음 | SKILL.md 도 설치기도 없다. SDK·앱·튜토리얼 | 넣지 않고 CATALOG 에만 적는다 | `dream-num/univer`(스프레드시트 SDK, SKILL.md 0개), `anthropics/claude-quickstarts` 의 knowledge-wiki(`skill.md` 소문자 설정 안내서 + 노트북, API 키와 비용 필요) |
+
+주의할 점: 판정은 "설치가 된다"이지 "안전하다"가 아닙니다. 추가하기 전에 SKILL.md 와 scripts 를 읽습니다. 찾은 스킬이 그 저장소 자체의 개발용 폴더(`.claude/skills` 등)에 있으면 일반 사용에 맞지 않을 수 있어(예: 릴리스 노트 작성, 앱별 verify) 이름으로 골라 넣습니다.
 
 ## 스킬 (Agent Skills)
 
